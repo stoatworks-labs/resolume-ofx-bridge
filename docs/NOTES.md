@@ -7,7 +7,7 @@ person and dated by when each thing was learned — that date is usually the use
 Cross-cutting notes that are not specific to this repo live in
 [fleet-notes](https://github.com/stoatworks-labs/fleet-notes).
 
-*resolume-ofx-bridge — hosts OpenFX (Resolve) plugins in Resolume as generated per-plugin FFGL bundles; PUBLIC MIT; run in Resolume on real content since 2026-08-02; Windows became a run-and-self-tested platform 2026-08-18, GL render path there still unproven*
+*resolume-ofx-bridge — hosts OpenFX (Resolve) plugins in Resolume as generated per-plugin FFGL bundles; PUBLIC MIT; run in Resolume on real content since 2026-08-02; Windows became a run-and-self-tested platform 2026-08-18, GL render path there run only under Mesa llvmpipe (2026-11-28)*
 
 **resolume-ofx-bridge** (started 2026-07-31) — run OpenFX plugins, the format
 DaVinci Resolve uses, inside Resolume Arena as native FFGL effects.
@@ -109,9 +109,14 @@ their binary to `Contents/MacOS` on every platform (only a macOS host falls back
 there, so Windows/Linux bundles were *invisible*, not broken), and the shell was
 built with vcpkg's default dynamic triplet so it imported a **glew32.dll**
 nobody has — everything is `x64-windows-static-md` now and CI asserts it with
-`dumpbin /dependents`. **The GL render path on Windows is still NOT run** — the
-one Windows machine here is headless in session 0 where WGL has no desktop, and
-hosted runners have no GL 4.1 core driver; `ffgltest` exits 3 saying which.
+`dumpbin /dependents`. **The GL render path on Windows was not run until
+2026-11-28** — CI's hosted runners have no GL 4.1 core driver, and a headless
+session 0 has no desktop for WGL; `ffgltest` exits 3 saying which. It ran on
+win-lab in session 1 (plugin-bench's `s1.ps1` runs a script there) with Arena's
+Mesa llvmpipe `opengl32.dll` and `libgallium_wgl.dll` beside `ffgltest.exe`:
+`--reinstance` on a wrapped Porthole matched macOS pixel for pixel, and Arena
+7.27.1 rendered it. On Windows `ofxgen` writes `<Name>.dll` plus
+`<Name>.manifest.json`, and both go in Extra Effects.
 There is **no Windows GUI** and none is planned (Cocoa). Traps are all in the
 repo's AGENTS.md under "Windows traps" — `pascal` is an MSVC keyword, compound
 literals are a GNU extension, cargo builds for the *host* not the target.

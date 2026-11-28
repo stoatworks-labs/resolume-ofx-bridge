@@ -262,12 +262,16 @@ implementation, and it now demonstrably behaves the same under MSVC.
 - **A residual `GL_INVALID_OPERATION` in the legacy path**, most likely our own
   FBO calls wanting the `EXT` entry points under GL 2.1. It does not affect the
   core-profile path that ships.
-- **The GL render path on Windows.** Everything else on Windows is now run and
-  asserted (see below); the GL path is compiled and never executed, because the
-  only Windows machine here runs headless in session 0 -- where WGL has no
-  desktop to put its window on -- and a hosted runner has no OpenGL 4.1 core
-  driver. `ffgltest` exits 3 and says which of the two it hit, rather than
-  reporting a pass.
+- **The GL render path on Windows, on a GPU.** CI cannot run it: a hosted runner
+  has no OpenGL 4.1 core driver, and a headless session 0 has no desktop for WGL,
+  so `ffgltest` exits 3 and says which of the two it hit, rather than reporting a
+  pass. On 2026-11-28 it ran for the first time, on win-lab (an x64 QEMU VM, no GPU) in its
+  interactive session, with the Mesa llvmpipe `opengl32.dll` that Resolume Arena ships
+  copied beside `ffgltest.exe`: 0.10.1's `ffgltest --reinstance` on a wrapped Porthole
+  (Porthole 1.0.7's Windows OFX build) gave the same pixels as on macOS, and Arena
+  7.27.1 loaded the wrapped `Porthole.dll`, rendered it and took its Preset choice by
+  REST through nine instances without a crash. That is software GL on one VM, not a
+  GPU driver. CI still cannot run it.
 - **Linux, entirely.** Only the FFGL->OFX shell is built there and nothing has
   been run.
 - **CUDA, entirely.** Written from the specification, never compiled, never run.

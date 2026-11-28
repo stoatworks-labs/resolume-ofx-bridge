@@ -407,8 +407,11 @@ Assumed / not yet done:
 - Premultiplication is asserted, not verified against Resolume's actual output.
 - GPU render paths (Metal/CUDA/OpenCL) are not implemented; CPU only, which means
   a full texture round trip per frame.
-- **Windows is built and self-tested; its GL render path is not.** Everything
-  else there is run, in CI and on an ARM64 Windows guest targeting x64. See
+- **Windows is built and self-tested; its GL render path only in software.**
+  Everything else there is run, in CI and on an ARM64 Windows guest targeting
+  x64. The GL path first ran on 2026-11-28 on win-lab under Mesa llvmpipe
+  (`ffgltest --reinstance`, and a wrapped Porthole in Arena 7.27.1); never on a
+  Windows GPU driver. See
   docs/03-verification.md. Linux builds the FFGL->OFX shell only, and nothing
   on it has been run.
 - CUDA is written but never compiled or run (no NVIDIA hardware).

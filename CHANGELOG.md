@@ -31,6 +31,14 @@ this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   (`DYLD_INSERT_LIBRARIES=/usr/lib/libgmalloc.dylib`) it fails on 0.10.0 and
   passes now. The release workflow runs it on macOS.
 
+### Tested
+
+- macOS: Arena 7.29 adds, renders and drives a wrapped Porthole by REST through
+  a dozen instances, matching the native plugin; it crashed on 0.10.0.
+- Windows: the GL render path ran for the first time, on a VM under Mesa
+  llvmpipe. `ffgltest --reinstance` matches macOS pixel for pixel, and Arena
+  7.27.1 renders a wrapped Porthole and takes its Preset choice.
+
 ### Changed
 
 - `scripts/build-test-plugins.sh` builds the macOS test corpus universal
