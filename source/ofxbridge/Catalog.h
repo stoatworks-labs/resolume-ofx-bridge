@@ -122,8 +122,12 @@ class Effect;
 /// (default Filter, as before). When more than one bundle in the scanned
 /// directory carries `identifier`, the one at `bundlePath` is now preferred over
 /// the first match; `chosenBundle` (if given) reports which was used.
-std::unique_ptr< Effect > createEffect( Host& host,
-										const std::string& bundlePath,
+///
+/// The Host the plugin talks to is created with the bundle's cache and lives as
+/// long as the process: the caller cannot supply one, because HostSupport keeps
+/// a global pointer to it that outlasts any one instance (see Catalog.cpp).
+/// HostOptions are read when it is made, so set them before the first call.
+std::unique_ptr< Effect > createEffect( const std::string& bundlePath,
 										const std::string& identifier,
 										std::string& error,
 										const std::string& context = "OfxImageEffectContextFilter",

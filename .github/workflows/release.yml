@@ -311,6 +311,21 @@ jobs:
           # Assert actual pixels, not just an exit code: a black frame must fail.
           ./build/ffgltest build/generated/OFX_Invert_Example.bundle \
             --expect-centre 127,127,127,0
+          # A second instance after the first is destroyed, which is what a
+          # host does. Under Guard Malloc, so a use-after-free crashes instead
+          # of passing because the freed block came back at the same address:
+          # 0.10.0 freed the host the plugin cache still pointed at, and Arena
+          # crashed on the first frame. Exit 3 (no context) is tolerated as above.
+          set +e
+          DYLD_INSERT_LIBRARIES=/usr/lib/libgmalloc.dylib \
+            ./build/ffgltest build/generated/OFX_Invert_Example.bundle \
+            --reinstance --expect-centre 127,127,127,0
+          rc=$?
+          set -e
+          if [ $rc -ne 0 ] && [ $rc -ne 3 ]; then
+            echo "::error::the second instance failed under Guard Malloc (exit $rc)"
+            exit 1
+          fi
 
           # The GPU paths need a real GPU. Hosted runners have only the Apple
           # Software Renderer, on which IOSurface-backed GL/Metal sharing cannot

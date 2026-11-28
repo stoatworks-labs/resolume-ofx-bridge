@@ -161,6 +161,16 @@ hand-written OFX port on the probe's test frame.
   happily hide the bug.
 - **`PluginCache::addFileToPath()` takes a directory, not a bundle.** Passing a
   `.ofx.bundle` path finds nothing, with no error.
+- ☠️ **`PluginCache`'s constructor stores the host in a global**
+  (`gImageEffectHost`, `ofxhImageEffectAPI.cpp:282`), and the suites a plugin
+  calls (`multiThread`, mutexes, messages) and every later `createInstance` go
+  through it. A host must live as long as its cache. The FFGL wrapper once made
+  one per instance and freed it on resize and deinstantiate while the cache
+  lived on, so the next instance ran on freed memory. It passed every test,
+  because the next `Host` is the same size and usually got the same address
+  back, and crashed Arena 7.29 on the first frame of a wrapped Porthole.
+  `MallocScribble=1` does not catch it, for the same reason. Guard Malloc does:
+  `DYLD_INSERT_LIBRARIES=/usr/lib/libgmalloc.dylib ./build/ffgltest <bundle> --reinstance`.
 - HostSupport declares every `Param::*Instance` abstract; the host supplies the
   storage. See `Params.{h,cpp}`.
 - **`CFFGLPlugin::InitGL` dereferences its viewport argument unconditionally**
@@ -389,9 +399,11 @@ Assumed / not yet done:
   generated bundle carries no `com.apple.quarantine`, including when the wrapper
   template has one, but the real path — a downloaded app passing the flag to
   files it writes — needs a signed-and-downloaded build to test.
-- **Nothing has run inside Resolume itself.** Every GL test uses our own
-  offscreen context, so Resolume's actual texture orientation, premultiplication
-  and resize behaviour are still unconfirmed.
+- **Inside Resolume, only by hand.** It has been run in Arena on real content
+  since 2026-08-02 (see docs/NOTES.md), and on 2026-11-28 a wrapped Porthole was
+  added, rendered and driven by REST in Arena 7.29 after the host-lifetime fix.
+  No automated test drives Resolume itself, and resize behaviour there is
+  still unconfirmed.
 - Premultiplication is asserted, not verified against Resolume's actual output.
 - GPU render paths (Metal/CUDA/OpenCL) are not implemented; CPU only, which means
   a full texture round trip per frame.
@@ -400,7 +412,6 @@ Assumed / not yet done:
   docs/03-verification.md. Linux builds the FFGL->OFX shell only, and nothing
   on it has been run.
 - CUDA is written but never compiled or run (no NVIDIA hardware).
-- No generator GUI yet.
 
 ## Parameter edits are actions, not just values
 

@@ -7,6 +7,27 @@ this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [0.10.1] — 2026-11-28
+
+### Fixed
+
+- **A wrapped plugin could crash Resolume on its first frame.** The plugin
+  cache is kept for the life of the process, and OpenFX HostSupport points a
+  global at the host the cache was made with. The FFGL wrapper made that host
+  per instance and freed it on every resize and every deinstantiate, so the
+  next instance (Arena makes a prototype first, then one per clip) ran on freed
+  memory. Whether it crashed depended on what had reused the memory. Arena 7.29
+  crashed adding a wrapped Porthole, in `multiThreadNumCPUs`. The cache now owns
+  its host and keeps it for the life of the process. `createEffect` no longer
+  takes a `Host&`.
+
+### Added
+
+- `ffgltest --reinstance` renders a frame with one instance and destroys it
+  before running the test with a second. Under Guard Malloc
+  (`DYLD_INSERT_LIBRARIES=/usr/lib/libgmalloc.dylib`) it fails on 0.10.0 and
+  passes now. The release workflow runs it on macOS.
+
 ### Changed
 
 - `scripts/build-test-plugins.sh` builds the macOS test corpus universal

@@ -12,7 +12,7 @@
 // minus Resolume.
 //
 //   ffgltest <bundle> [param=value]... [--demo out.bmp]
-//                     [--expect-centre R,G,B,A] [--require-gpu]
+//                     [--expect-centre R,G,B,A] [--require-gpu] [--reinstance]
 //
 // --expect-centre asserts the centre pixel and exits 1 on mismatch, so a test
 // cannot pass by rendering a black frame. --require-gpu exits 3 when only a
@@ -24,6 +24,13 @@
 // has no desktop for WGL to put a window on. Both mean "this machine cannot
 // host the test", which is a different fact from "the render path is broken",
 // and the status says which.
+//
+// --reinstance first creates an instance, renders one frame with it and
+// destroys it, then does everything below with a second one. Arena does this:
+// it builds a prototype instance when it loads the plugin and another for each
+// clip, and every resize rebuilds the OFX effect. Run it with MallocScribble=1
+// (macOS) or MALLOC_PERTURB_=85 (glibc) so that anything left pointing at the
+// first instance's memory crashes here instead of only sometimes, in a show.
 //
 // --demo runs a larger colour test pattern through the effect and writes a
 // side-by-side before/after image, so the documentation shows real plugin
@@ -219,6 +226,7 @@ int main( int argc, char** argv )
 	int benchFrames = 0;
 	bool legacyGL   = false;
 	bool requireGpu = false;
+	bool reinstance = false;
 	int expect[ 4 ]  = { -1, -1, -1, -1 };
 	for( int i = 2; i < argc; ++i )
 	{
@@ -229,6 +237,8 @@ int main( int argc, char** argv )
 			legacyGL = true;
 		else if( a == "--require-gpu" )
 			requireGpu = true;
+		else if( a == "--reinstance" )
+			reinstance = true;
 		else if( a == "--expect-centre" && i + 1 < argc )
 		{
 			if( sscanf( argv[ i + 1 ], "%d,%d,%d,%d", &expect[ 0 ], &expect[ 1 ], &expect[ 2 ],
@@ -350,11 +360,49 @@ int main( int argc, char** argv )
 		return 1;
 	}
 
-	// Instantiate.
 	FFGLViewportStruct viewport{ 0, 0, (GLuint)gWidth, (GLuint)gHeight };
 	FFMixed instArg;
 	instArg.PointerValue = &viewport;
-	FFMixed instResult   = plugMain( FF_INSTANTIATE_GL, instArg, nullptr );
+
+	FFGLTextureStruct inStruct{};
+	inStruct.Width          = gWidth;
+	inStruct.Height         = gHeight;
+	inStruct.HardwareWidth  = gWidth;
+	inStruct.HardwareHeight = gHeight;
+	inStruct.Handle         = inTex;
+
+	FFGLTextureStruct* textures[ 1 ] = { &inStruct };
+	ProcessOpenGLStruct pgl{};
+	pgl.numInputTextures = 1;
+	pgl.inputTextures    = textures;
+	pgl.HostFBO          = hostFbo;
+
+	FFMixed pglArg;
+	pglArg.PointerValue = &pgl;
+
+	if( reinstance )
+	{
+		// A whole first life: the frame builds its OFX effect (and everything
+		// the wrapper creates with it), the deinstantiate tears that down.
+		FFMixed first = plugMain( FF_INSTANTIATE_GL, instArg, nullptr );
+		if( first.UIntValue == FF_FAIL || first.PointerValue == nullptr )
+		{
+			fprintf( stderr, "FF_INSTANTIATE_GL failed on the first instance\n" );
+			return 1;
+		}
+		glBindFramebuffer( GL_FRAMEBUFFER, hostFbo );
+		glViewport( 0, 0, gWidth, gHeight );
+		if( plugMain( FF_PROCESS_OPENGL, pglArg, first.PointerValue ).UIntValue == FF_FAIL )
+		{
+			fprintf( stderr, "FF_PROCESS_OPENGL returned FF_FAIL on the first instance\n" );
+			return 1;
+		}
+		plugMain( FF_DEINSTANTIATE_GL, zero, first.PointerValue );
+		printf( "first instance rendered and destroyed\n" );
+	}
+
+	// Instantiate.
+	FFMixed instResult = plugMain( FF_INSTANTIATE_GL, instArg, nullptr );
 	if( instResult.UIntValue == FF_FAIL || instResult.PointerValue == nullptr )
 	{
 		fprintf( stderr, "FF_INSTANTIATE_GL failed -- the plugin could not create its OFX effect\n" );
@@ -381,25 +429,10 @@ int main( int argc, char** argv )
 	}
 
 	// Render.
-	FFGLTextureStruct inStruct{};
-	inStruct.Width          = gWidth;
-	inStruct.Height         = gHeight;
-	inStruct.HardwareWidth  = gWidth;
-	inStruct.HardwareHeight = gHeight;
-	inStruct.Handle         = inTex;
-
-	FFGLTextureStruct* textures[ 1 ] = { &inStruct };
-	ProcessOpenGLStruct pgl{};
-	pgl.numInputTextures = 1;
-	pgl.inputTextures    = textures;
-	pgl.HostFBO          = hostFbo;
-
 	glBindFramebuffer( GL_FRAMEBUFFER, hostFbo );
 	glViewport( 0, 0, gWidth, gHeight );
 
-	FFMixed pglArg;
-	pglArg.PointerValue = &pgl;
-	const FFMixed rc    = plugMain( FF_PROCESS_OPENGL, pglArg, instance );
+	const FFMixed rc = plugMain( FF_PROCESS_OPENGL, pglArg, instance );
 	if( rc.UIntValue == FF_FAIL )
 	{
 		fprintf( stderr, "FF_PROCESS_OPENGL returned FF_FAIL\n" );

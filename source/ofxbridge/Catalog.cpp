@@ -398,8 +398,7 @@ std::string toManifestJson( const PluginDesc& p )
 	return o.str();
 }
 
-std::unique_ptr< Effect > createEffect( Host& host,
-										const std::string& bundlePath,
+std::unique_ptr< Effect > createEffect( const std::string& bundlePath,
 										const std::string& identifier,
 										std::string& error,
 										const std::string& context,
@@ -420,6 +419,18 @@ std::unique_ptr< Effect > createEffect( Host& host,
 	// cache still points at); ~PluginCache then sends kOfxActionUnload through
 	// that freed memory and jumps to null. The OS reclaims everything at process
 	// death anyway, and a host is not required to send Unload on its way out.
+	//
+	// The Host lives exactly as long as its cache, so it is created here and
+	// leaked with it, never borrowed from the caller. PluginCache's constructor
+	// points HostSupport's global gImageEffectHost at the host it is given, and
+	// the suite functions a plugin calls (multiThread, mutexes, messages) and
+	// every later createInstance go through that pointer. The FFGL wrapper once
+	// passed a Host it owned per instance and freed on every resize and every
+	// deinstantiate; the cache outlived it, so the next instance ran on freed
+	// memory. Arena builds a prototype instance and then one per clip, and
+	// crashed on the first frame in multiThreadNumCPUs. ffgltest --reinstance
+	// under Guard Malloc is the test.
+	static auto& hosts = *new std::map< std::string, std::unique_ptr< Host > >();
 	static auto& caches =
 		*new std::map< std::string, std::unique_ptr< OFX::Host::ImageEffect::PluginCache > >();
 	static auto& binaryCaches =
@@ -428,7 +439,9 @@ std::unique_ptr< Effect > createEffect( Host& host,
 	auto it = caches.find( bundlePath );
 	if( it == caches.end() )
 	{
-		auto ieCache = std::make_unique< OFX::Host::ImageEffect::PluginCache >( host );
+		auto& host   = hosts[ bundlePath ];
+		host         = std::make_unique< Host >();
+		auto ieCache = std::make_unique< OFX::Host::ImageEffect::PluginCache >( *host );
 		auto cache   = std::make_unique< BridgePluginCache >();
 		cache->registerAPICache( kOfxImageEffectPluginApi, 1, 1, ieCache.get() );
 		// addFileToPath takes a directory to scan, not a bundle, so point it at the

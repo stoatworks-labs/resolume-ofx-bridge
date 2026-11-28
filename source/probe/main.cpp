@@ -1230,7 +1230,6 @@ private:
 	bool renderJob( const Job& job, int index, int total );
 
 	const Options& _opt;
-	ofxbridge::Host _host;
 	std::unique_ptr< ofxbridge::Effect > _effect;
 	std::string _identifier;
 	bool _float = false;
@@ -1669,7 +1668,7 @@ int Session::run( const ofxbridge::PluginDesc& target, Job base, std::vector< Jo
 {
 	_identifier = target.identifier;
 	std::string error, chosen;
-	_effect = ofxbridge::createEffect( _host, target.bundlePath, target.identifier, error, _opt.context, &chosen );
+	_effect = ofxbridge::createEffect( target.bundlePath, target.identifier, error, _opt.context, &chosen );
 	if( !_effect )
 	{
 		fprintf( stderr, "createEffect failed: %s\n", error.c_str() );

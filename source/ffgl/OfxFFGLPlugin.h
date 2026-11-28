@@ -109,7 +109,6 @@ private:
 
 	void releaseGLResources();
 
-	std::unique_ptr< ofxbridge::Host > _host;
 	std::unique_ptr< ofxbridge::Effect > _effect;
 	std::unique_ptr< ofxbridge::Frame > _input;
 	std::unique_ptr< ofxbridge::Frame > _output;

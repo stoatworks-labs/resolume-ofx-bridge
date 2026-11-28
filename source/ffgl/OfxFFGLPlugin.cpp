@@ -192,12 +192,10 @@ bool OfxFFGLPlugin::ensureEffect( int width, int height )
 
 	const PluginContext& ctx = PluginContext::get();
 
-	_host = std::make_unique< ofxbridge::Host >();
-
 	// Note: this ends up loading every OFX bundle in the same directory, not just
 	// ours -- see the limitation noted in Catalog.cpp::createEffect.
 	std::string error;
-	_effect = ofxbridge::createEffect( *_host, ctx.manifest.bundlePath, ctx.manifest.identifier, error );
+	_effect = ofxbridge::createEffect( ctx.manifest.bundlePath, ctx.manifest.identifier, error );
 	if( !_effect )
 	{
 		// The one line that says why. This was once swallowed, and the symptom
@@ -325,7 +323,6 @@ void OfxFFGLPlugin::destroyEffect()
 		_effect->detachGLContext();
 	_glContextAttached = false;
 	_effect.reset();
-	_host.reset();
 	_input.reset();
 	_output.reset();
 	_effectWidth = _effectHeight = 0;
