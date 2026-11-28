@@ -20,6 +20,9 @@ this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   crashed adding a wrapped Porthole, in `multiThreadNumCPUs`. The cache now owns
   its host and keeps it for the life of the process. `createEffect` no longer
   takes a `Host&`.
+- The Windows build links again. The Rust toolchain on the runners moved its
+  standard library's locks to `WaitOnAddress`, so the `aeguest` static library
+  now needs `synchronization.lib` as well.
 
 ### Added
 

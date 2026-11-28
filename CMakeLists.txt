@@ -296,7 +296,11 @@ if( APPLE OR WIN32 )
 	if( WIN32 )
 		# What the Rust standard library needs from Windows when linked into a
 		# C++ target rather than built by cargo's own linker invocation.
-		target_link_libraries( aeguest_cpp PUBLIC ntdll userenv ws2_32 bcrypt advapi32 )
+		# `cargo rustc -- --print native-static-libs` is the authority. The list
+		# grows: synchronization (WaitOnAddress, WakeByAddress*) arrived with a
+		# Rust whose locks are futex-based, and broke the Windows link in
+		# November 2026 with nothing in this repo changed.
+		target_link_libraries( aeguest_cpp PUBLIC ntdll userenv ws2_32 bcrypt advapi32 synchronization )
 	elseif( NOT APPLE )
 		target_link_libraries( aeguest_cpp PUBLIC dl pthread )
 	endif()
